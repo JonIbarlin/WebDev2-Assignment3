@@ -1,40 +1,36 @@
-import { Movie } from "@/components/MovieCard";
-import Link from "next/link";
-import { Dispatch, ReactNode, SetStateAction } from "react";
+/*
+ * Name:        Simon Waites, Jon Ibarlin, Jinglin He
+ * Date:        2026-12-03
+ * Program:     Root layout for the IMR movie portal.
+ * Description: This file wraps every page in the same page frame. It receives
+ *              the current page as `children` from Next.js. Processing places
+ *              the page between the navbar and footer and wraps it in the
+ *              MovieProvider so all pages share one movie list. The output is
+ *              the full HTML document, including the page title and
+ *              description used by browsers and search engines.
+ */
 
-import { createContext, useEffect, useState } from "react";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
+import { MovieProvider } from "@/context/MovieContext";
+import "./globals.css";
 
-type _ = {
-  movies: Movie[], 
-  setMovies: Dispatch<SetStateAction<Movie[]>>
-}
-
-export const MovieContext = createContext<_>({movies: [], setMovies: () => console.log("Context values are not set",)});
+export const metadata: Metadata = {
+  title: "IMR Movies",
+  description: "Internet Movies Rental Company movie management portal",
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const [movies, setMovies] = useState<Movie[]>([]);
   return (
-    <html
-      lang="en"
-    >
+    <html lang="en">
       <body>
-        <header>
-          <nav>
-            <Link href="/">Home</Link> |{' '}
-            <Link href="/Add">Add Moviet</Link> |{' '}
-          </nav>
-        </header>
-
-        <MovieContext.Provider value={{movies, setMovies}}>
-          {children}
-        </MovieContext.Provider>
-        
-        <footer>
-          <span>Internet Movies Rental Company </span>
-          <span>Lorem ipsum dolor sit </span>
-          <span>Lorem ipsum dolor sit </span>
-          <span>Lorem ipsum dolor sit </span>
-        </footer>
+        <MovieProvider>
+          <Navbar />
+          <main className="container main">{children}</main>
+          <Footer />
+        </MovieProvider>
       </body>
     </html>
   );

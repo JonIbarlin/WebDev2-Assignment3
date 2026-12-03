@@ -1,67 +1,38 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useContext, useState } from "react";
-import { SubmitHandler, useForm } from "react-hook-form";
-import { schema, schemaType } from "@/movieSchema";
-import router from "next/router";
-import { MovieContext } from "../layout";
-import { Movie } from "@/components/MovieCard";
+"use client";
 
+/*
+ * Name:        Simon Waites, Jon Ibarlin, Jinglin He
+ * Date:        2026-12-03
+ * Program:     Add Movie page.
+ * Description: This page lets the user add a new movie to the catalogue. The
+ *              inputs are the title, cast and release year typed into the
+ *              form. Processing validates the values with the zod schema and,
+ *              if they are valid, adds the movie through MovieContext. The
+ *              output is the new movie appearing on the movie list page, which
+ *              the user is redirected to after saving.
+ */
 
-const Form = () => {
+import { useRouter } from "next/navigation";
+import { useContext } from "react";
+import MovieForm from "@/components/MovieForm";
+import { MovieContext } from "@/context/MovieContext";
+import { schemaType } from "@/movieSchema";
 
-    const {movies, setMovies} = useContext(MovieContext);
+export default function AddMoviePage() {
+  const { addMovie } = useContext(MovieContext);
+  const router = useRouter();
 
-    const {
-        register,
-        handleSubmit,
-        reset,
-        formState: { errors },
-    } = useForm<schemaType>({
-        resolver: zodResolver(schema),
-        defaultValues: {
-            title: "",
-            actors: "",
-            year: "",
-        },
-    });
-    const onSubmit: SubmitHandler<schemaType> = (data) => {
-        console.log(data);
-        // blablabla you gotta add the movie to the movies
-        setMovies(prev => [...prev, {...data, key: Date.now().toString()}]); // just an example 
-        reset();
-        router.back();
-    };
-    return (
-        <div >
-            <h2 >Add a New Movie</h2>
-            <form onSubmit={handleSubmit(onSubmit)} >
-                <div>
-                    <div>
-                        <label>Title</label>
-                        <input {...register("title")} />
-                        {errors.title && (
-                            <p >{errors.title.message}</p>
-                        )}
-                    </div>
-                    <div>
-                        <label>Cast</label>
-                        <input {...register("actors")} />
-                        {errors.actors && (
-                            <p >{errors.actors.message}</p>
-                        )}
-                    </div>
-                    <div>
-                        <label>Year</label>
-                        <input {...register("year")} />
-                        {errors.year && (
-                            <p >{errors.year.message}</p>
-                        )}
-                    </div>
-                </div>
-                <button type="submit">Add</button>
-            </form>
-        </div>
-    )
+  // Save the validated movie and go back to the list.
+  const handleAdd = (movie: schemaType) => {
+    addMovie(movie);
+    router.push("/");
+  };
+
+  return (
+    <MovieForm
+      heading="Add a new movie"
+      submitLabel="Add movie"
+      onSubmitMovie={handleAdd}
+    />
+  );
 }
-
-export default Form;
