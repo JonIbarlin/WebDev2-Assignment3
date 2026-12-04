@@ -3,38 +3,49 @@
 /*
  * Name:        Simon Waites, Jon Ibarlin, Jinglin He
  * Date:        2026-12-03
- * Program:     Edit Movie page.
- * Description: This page lets the user change an existing movie. The inputs
- *              are the movie id taken from the URL and the edited title, cast
- *              and year typed into the form. Processing looks up the movie in
- *              MovieContext, pre-fills the form, validates the new values with
- *              the zod schema and saves them. The output is the updated movie
- *              on the movie list page, or a "not found" message if the id does
- *              not match any movie.
+ * Program:     Edit Movie page with admin route guard.
+ * Description: This page lets authenticated administrators edit an existing
+ *              movie in the Supabase catalogue. Inputs are the movie id from
+ *              the URL, edited form fields, and AuthContext admin flags.
+ *              Processing redirects non-admins, waits for Supabase records to
+ *              load, validates edits with Zod, and persists updates. Output is
+ *              the updated movie on the home catalogue page.
  */
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import MovieForm from "@/components/MovieForm";
+import { useAuth } from "@/context/AuthContext";
 import { MovieContext } from "@/context/MovieContext";
 import { schemaType } from "@/movieSchema";
 
 export default function EditMoviePage() {
-  const { movies, updateMovie } = useContext(MovieContext);
+  const { movies, loading: moviesLoading, updateMovie } = useContext(MovieContext);
+  const { isAdmin, loading: authLoading } = useAuth();
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
+
+  // Redirect non-admins away from the Edit page
+  useEffect(() => {
+    if (!authLoading && !isAdmin) {
+      router.push("/Login");
+    }
+  }, [isAdmin, authLoading, router]);
+
+  if (authLoading || moviesLoading || !isAdmin) {
+    return <p style={{ padding: "2rem 0" }}>Loading movie details...</p>;
+  }
 
   // Find the movie being edited.
   const movie = movies.find((item) => item.key === id);
 
-  // Save the validated changes and go back to the list.
-  const handleUpdate = (updated: schemaType) => {
-    updateMovie(id, updated);
+  // Save the validated changes to Supabase and go back to the list.
+  const handleUpdate = async (updated: schemaType) => {
+    await updateMovie(id, updated);
     router.push("/");
   };
 
-  // Unknown id (for example after a page refresh clears the in-memory list).
   if (!movie) {
     return (
       <div className="empty-state">

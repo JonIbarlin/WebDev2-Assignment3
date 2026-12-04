@@ -3,15 +3,13 @@
 /*
  * Name:        Simon Waites, Jon Ibarlin, Jinglin He
  * Date:        2026-12-03
- * Program:     Movie context provider for the IMR movie portal.
- * Description: This file holds the shared list of movies and makes it available
- *              to every page through React context. Inputs are movie details
- *              (title, cast, year) and a movie key for edits and deletes.
- *              Processing adds, updates or removes entries in the list held in
- *              React state. Output is the current movie list plus the helper
- *              functions pages use to change it. The database teammate can
- *              replace the bodies of addMovie, updateMovie and deleteMovie with
- *              Supabase calls without changing any page.
+ * Program:     Movie context provider connected to Supabase.
+ * Description: This file holds the shared list of movies synchronized with
+ *              Supabase PostgreSQL and exposes CRUD actions via React context.
+ *              Inputs are movie details (title, cast, year) and UUID keys.
+ *              Processing loads initial records on mount and delegates inserts,
+ *              updates, and deletes to MovieRepository. Output is the live
+ *              movie list, loading state, and mutation helper functions.
  */
 
 import {
@@ -19,31 +17,34 @@ import {
   Dispatch,
   ReactNode,
   SetStateAction,
+  useEffect,
   useState,
 } from "react";
 import type { Movie } from "@/components/MovieCard";
+import { MovieRepository } from "@/lib/MovieRepository";
 
 /* ---------- Types ---------- */
 
-// Everything about a movie except its generated key.
 export type MovieInput = Omit<Movie, "key">;
 
 type MovieContextType = {
   movies: Movie[];
+  loading: boolean;
   setMovies: Dispatch<SetStateAction<Movie[]>>;
-  addMovie: (movie: MovieInput) => void;
-  updateMovie: (key: string, movie: MovieInput) => void;
-  deleteMovie: (key: string) => void;
+  addMovie: (movie: MovieInput) => Promise<void>;
+  updateMovie: (key: string, movie: MovieInput) => Promise<void>;
+  deleteMovie: (key: string) => Promise<void>;
 };
 
-/* ---------- Context (with safe defaults for use outside the provider) ---------- */
+/* ---------- Context ---------- */
 
-const warnNoProvider = () =>
+const warnNoProvider = async () =>
   console.warn("MovieContext used outside of MovieProvider");
 
 export const MovieContext = createContext<MovieContextType>({
   movies: [],
-  setMovies: warnNoProvider,
+  loading: true,
+  setMovies: () => warnNoProvider(),
   addMovie: warnNoProvider,
   updateMovie: warnNoProvider,
   deleteMovie: warnNoProvider,
@@ -53,32 +54,59 @@ export const MovieContext = createContext<MovieContextType>({
 
 export function MovieProvider({ children }: { children: ReactNode }) {
   const [movies, setMovies] = useState<Movie[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  // Add a new movie with a freshly generated key.
-  const addMovie = (movie: MovieInput) => {
-    setMovies((previous) => [
-      ...previous,
-      { ...movie, key: crypto.randomUUID() },
-    ]);
+  // Load initial movies from Supabase once on mount
+  useEffect(() => {
+    const loadMovies = async () => {
+      try {
+        const data = await MovieRepository.fetchAll();
+        setMovies(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadMovies();
+  }, []);
+
+  // Insert movie in Supabase and append returned record to state
+  const addMovie = async (movie: MovieInput) => {
+    try {
+      const created = await MovieRepository.create(movie);
+      setMovies((previous) => [...previous, created]);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Error adding movie");
+    }
   };
 
-  // Replace the details of the movie that has the given key.
-  const updateMovie = (key: string, movie: MovieInput) => {
-    setMovies((previous) =>
-      previous.map((existing) =>
-        existing.key === key ? { ...movie, key } : existing,
-      ),
-    );
+  // Update movie in Supabase and replace matching record in state
+  const updateMovie = async (key: string, movie: MovieInput) => {
+    try {
+      const updated = await MovieRepository.update(key, movie);
+      setMovies((previous) =>
+        previous.map((existing) => (existing.key === key ? updated : existing)),
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Error updating movie");
+    }
   };
 
-  // Remove the movie that has the given key.
-  const deleteMovie = (key: string) => {
-    setMovies((previous) => previous.filter((movie) => movie.key !== key));
+  // Delete movie from Supabase and filter out of state
+  const deleteMovie = async (key: string) => {
+    try {
+      await MovieRepository.remove(key);
+      setMovies((previous) => previous.filter((movie) => movie.key !== key));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Error deleting movie");
+    }
   };
 
   return (
     <MovieContext.Provider
-      value={{ movies, setMovies, addMovie, updateMovie, deleteMovie }}
+      value={{ movies, loading, setMovies, addMovie, updateMovie, deleteMovie }}
     >
       {children}
     </MovieContext.Provider>

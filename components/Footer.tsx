@@ -1,65 +1,35 @@
 /*
  * Name:        Simon Waites, Jon Ibarlin, Jinglin He
  * Date:        2026-12-03
- * Program:     Footer for the IMR movie portal.
- * Description: This component is the site-wide footer shown at the bottom of
- *              every page. It has no inputs. Processing only reads the current
- *              year so the copyright line never goes out of date. The output
- *              is a footer with the company description, contact details
- *              (email, phone and address) and quick links.
- *              NOTE: the contact details below are placeholders.
+ * Program:     Static footer component for the IMR movie portal.
+ * Description: This component renders the site-wide footer displayed at the
+ *              bottom of every page. It takes no props or external inputs.
+ *              Processing structures the Internet Movies Rental Company name,
+ *              contact details, and copyright year into semantic HTML. Output is
+ *              the styled footer bar anchored beneath the main page content.
  */
 
-import Link from "next/link";
-
+// Major Section: Footer Component Definition
 const Footer = () => {
-  const currentYear = new Date().getFullYear();
+  const currentYear = 2026;
 
   return (
     <footer className="footer">
-      <div className="container footer__grid">
-        {/* Company information */}
-        <section>
-          <h2 className="footer__heading">Internet Movies Rental Company</h2>
-          <p>
-            Your one-stop shop for renting the movies you love, from timeless
-            classics to the latest releases.
+      <div className="container footer__inner">
+        <div>
+          <p className="footer__brand">
+            <strong>Internet Movies Rental Company (IMR)</strong>
           </p>
-        </section>
+          <p className="footer__copy">
+            &copy; {currentYear} IMR. All rights reserved.
+          </p>
+        </div>
 
-        {/* Contact information */}
-        <section>
-          <h2 className="footer__heading">Contact us</h2>
-          <address>
-            <p>123 Cinema Street, Toronto, ON</p>
-            <p>
-              <a href="mailto:support@imr-movies.example">
-                support@imr-movies.example
-              </a>
-            </p>
-            <p>
-              <a href="tel:+14165550123">(416) 555-0123</a>
-            </p>
-          </address>
-        </section>
-
-        {/* Quick links */}
-        <section>
-          <h2 className="footer__heading">Quick links</h2>
-          <ul>
-            <li>
-              <Link href="/">Movie list</Link>
-            </li>
-            <li>
-              <Link href="/Add">Add a movie</Link>
-            </li>
-          </ul>
-        </section>
+        <div className="footer__contact">
+          <p>1301 16 Ave NW, Calgary, AB T2M 0L4</p>
+          <p>Phone: (403) 555-0148 &middot; Email: support@imrmovies.ca</p>
+        </div>
       </div>
-
-      <p className="footer__legal">
-        © {currentYear} Internet Movies Rental Company. All rights reserved.
-      </p>
     </footer>
   );
 };

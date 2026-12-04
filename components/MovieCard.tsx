@@ -3,33 +3,31 @@
 /*
  * Name:        Simon Waites, Jon Ibarlin, Jinglin He
  * Date:        2026-12-03
- * Program:     Movie card component.
+ * Program:     Movie card component with admin action gating.
  * Description: This component displays one movie in the catalogue. Inputs are
- *              the movie id, title, cast string, release year and a delete
- *              callback. Processing splits the comma separated cast into
- *              individual names so each one can be shown as a badge. The
- *              output is a styled card with the movie details plus Edit and
- *              Delete buttons.
+ *              the movie id, title, cast string, release year, delete callback,
+ *              and isAdmin authorization flag. Processing splits the comma
+ *              separated cast into badges and hides Edit/Delete for non-admins.
+ *              Output is a styled movie card with role-appropriate controls.
  */
 
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 
 export type Movie = {
   key: string;
   title: string;
   actors: string;
-  year: string; // digit only string
+  year: string;
 };
 
-// `key` is React's reserved prop and never arrives as a prop, so the card
-// receives the movie's key as `id` instead.
 type MovieCardProps = Omit<Movie, "key"> & {
   id: string;
   onDelete: (id: string) => void;
 };
 
 const MovieCard = ({ id, title, actors, year, onDelete }: MovieCardProps) => {
-  // Turn "A, B, C" into ["A", "B", "C"].
+  const { isAdmin } = useAuth();
   const actorNames = actors.split(",").map((name) => name.trim());
 
   return (
@@ -48,20 +46,22 @@ const MovieCard = ({ id, title, actors, year, onDelete }: MovieCardProps) => {
         ))}
       </ul>
 
-      {/* Actions */}
-      <div className="movie-card__actions">
-        <Link href={`/Edit/${id}`} className="btn btn--secondary">
-          Edit
-        </Link>
-        <button
-          type="button"
-          className="btn btn--danger"
-          onClick={() => onDelete(id)}
-          aria-label={`Delete ${title}`}
-        >
-          Delete
-        </button>
-      </div>
+      {/* Admin-only Actions */}
+      {isAdmin && (
+        <div className="movie-card__actions">
+          <Link href={`/Edit/${id}`} className="btn btn--secondary">
+            Edit
+          </Link>
+          <button
+            type="button"
+            className="btn btn--danger"
+            onClick={() => onDelete(id)}
+            aria-label={`Delete ${title}`}
+          >
+            Delete
+          </button>
+        </div>
+      )}
     </article>
   );
 };

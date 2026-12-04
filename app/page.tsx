@@ -4,34 +4,33 @@
  * Name:        Simon Waites, Jon Ibarlin, Jinglin He
  * Date:        2026-12-03
  * Program:     Movie list (home) page.
- * Description: This page shows every movie in the catalogue with its title,
- *              cast and release year. The input is the shared movie list from
- *              MovieContext and the user's click on a Delete button.
- *              Processing asks the user to confirm before deleting, then
- *              removes the chosen movie from the list. The output is a grid of
- *              movie cards with Edit and Delete buttons, or a friendly empty
- *              message when there are no movies yet.
+ * Description: This page shows every movie in the Supabase catalogue with its
+ *              title, cast, and release year. Inputs are shared movies and
+ *              loading state from MovieContext plus isAdmin from AuthContext.
+ *              Processing gates Add/Delete buttons to admin users and confirms
+ *              deletions. Output is a responsive grid of movie cards.
  */
 
 import Link from "next/link";
 import { useContext } from "react";
 import MovieCard from "@/components/MovieCard";
+import { useAuth } from "@/context/AuthContext";
 import { MovieContext } from "@/context/MovieContext";
 
 export default function Home() {
-  const { movies, deleteMovie } = useContext(MovieContext);
+  const { movies, loading, deleteMovie } = useContext(MovieContext);
+  const { isAdmin } = useAuth();
 
-  // Load movies from the database here (inside a useEffect with a [] dependency
-  // array so it only runs once). Do not call setMovies([]) on mount: it would
-  // wipe out movies added from the Add page.
-
-  // Ask for confirmation before removing a movie.
-  const handleDelete = (key: string) => {
+  const handleDelete = async (key: string) => {
     const movie = movies.find((item) => item.key === key);
     if (movie && window.confirm(`Delete "${movie.title}"?`)) {
-      deleteMovie(key);
+      await deleteMovie(key);
     }
   };
+
+  if (loading) {
+    return <p style={{ padding: "2rem 0" }}>Loading movie catalogue...</p>;
+  }
 
   return (
     <>
@@ -43,18 +42,22 @@ export default function Home() {
             {movies.length} {movies.length === 1 ? "movie" : "movies"} available
           </p>
         </div>
-        <Link href="/Add" className="btn btn--primary">
-          + Add movie
-        </Link>
+        {isAdmin && (
+          <Link href="/Add" className="btn btn--primary">
+            + Add movie
+          </Link>
+        )}
       </div>
 
       {/* Movie list, or empty state */}
       {movies.length === 0 ? (
         <div className="empty-state">
           <p>No movies yet.</p>
-          <Link href="/Add" className="btn btn--secondary">
-            Add your first movie
-          </Link>
+          {isAdmin && (
+            <Link href="/Add" className="btn btn--secondary">
+              Add your first movie
+            </Link>
+          )}
         </div>
       ) : (
         <div className="movie-grid">
