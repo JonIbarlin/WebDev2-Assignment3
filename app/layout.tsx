@@ -4,13 +4,13 @@
  * Program:     Root layout for the IMR movie portal.
  * Description: This file wraps every page in the same page frame. It receives
  *              the current page as `children` from Next.js. Processing wraps
- *              the app in AuthProvider and MovieProvider so authentication state
- *              and Supabase movie records are available site-wide. Output is
- *              the complete HTML document with Navbar and Footer.
+ *              the app in AuthProvider, MovieProvider, and Suspense boundaries
+ *              for client navigation hooks. Output is the complete HTML
+ *              document with Navbar and Footer.
  */
 
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { AuthProvider } from "@/context/AuthContext";
@@ -28,7 +28,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <AuthProvider>
           <MovieProvider>
-            <Navbar />
+            <Suspense fallback={<header className="navbar" />}>
+              <Navbar />
+            </Suspense>
             <main className="container main">{children}</main>
             <Footer />
           </MovieProvider>
